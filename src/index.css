@@ -1,0 +1,84 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * { box-sizing: border-box; }
+
+  html, body, #root {
+    height: 100%;
+    margin: 0;
+  }
+
+  body {
+    background-color: #0b0b10;
+    color: #f0f0ff;
+    font-family: 'Syne', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #2c2c40; border-radius: 2px; }
+
+  input[type='date']::-webkit-calendar-picker-indicator {
+    filter: invert(0.6);
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-surface border border-border rounded-2xl;
+  }
+
+  .btn-primary {
+    @apply bg-accent text-white font-bold rounded-xl px-5 py-2.5 text-sm
+           hover:brightness-110 active:scale-95 transition-all duration-150
+           shadow-[0_4px_20px_rgba(124,106,247,0.35)] cursor-pointer border-none;
+  }
+
+  .btn-ghost {
+    @apply bg-surface2 text-white font-bold rounded-xl px-5 py-2.5 text-sm
+           border border-border hover:bg-border active:scale-95
+           transition-all duration-150 cursor-pointer;
+  }
+
+  .btn-danger {
+    @apply bg-red/10 text-red font-bold rounded-xl px-5 py-2.5 text-sm
+           border border-red/30 hover:bg-red/20 active:scale-95
+           transition-all duration-150 cursor-pointer;
+  }
+
+  .form-input {
+    @apply w-full bg-bg border border-border rounded-xl px-4 py-3
+           text-white font-sans text-sm outline-none
+           focus:border-accent transition-colors duration-200
+           placeholder:text-muted;
+  }
+
+  .label {
+    @apply block text-[10px] tracking-[1.5px] uppercase text-muted font-bold mb-1.5;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold;
+  }
+
+  .chip {
+    @apply px-3.5 py-1.5 rounded-full border border-border bg-surface
+           text-muted text-xs font-bold cursor-pointer whitespace-nowrap
+           hover:border-accent hover:text-white transition-all duration-150;
+  }
+
+  .chip.active {
+    @apply bg-accent border-accent text-white;
+  }
+
+  .nav-item {
+    @apply flex flex-col items-center gap-1 px-4 py-2 cursor-pointer
+           text-muted hover:text-white transition-colors duration-150 border-none bg-transparent;
+  }
+
+  .nav-item.active { @apply text-accent; }
+}
