@@ -60,20 +60,61 @@ export function getFilteredTransactions(
   })
 }
 
-export function getMonthlyData(transactions: Transaction[], months = 6) {
+export function getChartData(
+  filteredTransactions: Transaction[],
+  filter: DateFilter,
+  range?: DateRange
+): { label: string; income: number; expense: number }[] {
   const now = new Date()
-  return Array.from({ length: months }, (_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - (months - 1 - i), 1)
-    const label = d.toLocaleString('pt-BR', { month: 'short' })
-    const txs = transactions.filter(t => {
-      const td = new Date(t.date)
-      return td.getMonth() === d.getMonth() && td.getFullYear() === d.getFullYear()
+
+  // Helper: soma por mês dentro de um array
+  const sumByMonth = (txs: Transaction[], year: number, month: number) => ({
+    income:  txs.filter(t => t.type === 'income'  && new Date(t.date).getFullYear() === year && new Date(t.date).getMonth() === month).reduce((s, t) => s + t.amount, 0),
+    expense: txs.filter(t => t.type === 'expense' && new Date(t.date).getFullYear() === year && new Date(t.date).getMonth() === month).reduce((s, t) => s + t.amount, 0),
+  })
+
+  // Períodos que mostram múltiplos meses
+  const monthRanges: Record<string, number> = { this_month: 1, last_month: 1, last_3: 3, last_6: 6 }
+
+  if (filter in monthRanges) {
+    const count = monthRanges[filter]
+    const offset = filter === 'last_month' ? 1 : 0
+    return Array.from({ length: count }, (_, i) => {
+      const d = new Date(now.getFullYear(), now.getMonth() - offset - (count - 1 - i), 1)
+      const label = d.toLocaleString('pt-BR', { month: 'short' })
+      return { label, ...sumByMonth(filteredTransactions, d.getFullYear(), d.getMonth()) }
     })
-    return {
-      label,
-      income:  txs.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0),
-      expense: txs.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0),
+  }
+
+  if (filter === 'this_year') {
+    return Array.from({ length: 12 }, (_, i) => {
+      const d = new Date(now.getFullYear(), i, 1)
+      const label = d.toLocaleString('pt-BR', { month: 'short' })
+      return { label, ...sumByMonth(filteredTransactions, d.getFullYear(), d.getMonth()) }
+    })
+  }
+
+  if (filter === 'custom' && range?.from && range?.to) {
+    const from = new Date(range.from)
+    const to   = new Date(range.to)
+    const result = []
+    const cur = new Date(from.getFullYear(), from.getMonth(), 1)
+    while (cur <= to) {
+      const label = cur.toLocaleString('pt-BR', { month: 'short', year: '2-digit' })
+      result.push({ label, ...sumByMonth(filteredTransactions, cur.getFullYear(), cur.getMonth()) })
+      cur.setMonth(cur.getMonth() + 1)
     }
+    return result
+  }
+
+  // 'all' — agrupa por mês todos os dados existentes
+  if (filteredTransactions.length === 0) return []
+  const months = [...new Set(filteredTransactions.map(t => t.date.slice(0, 7)))].sort()
+  return months.map(m => {
+    const [y, mo] = m.split('-').map(Number)
+    const d = new Date(y, mo - 1, 1)
+    const label = d.toLocaleString('pt-BR', { month: 'short', year: '2-digit' })
+    return { label, ...sumByMonth(filteredTransactions, y, mo - 1) }
   })
 }
 

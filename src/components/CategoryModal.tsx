@@ -10,44 +10,45 @@ interface Props {
 }
 
 export default function CategoryModal({ open, onClose, onSave }: Props) {
-  const [emoji, setEmoji]         = useState('📦')
-  const [name, setName]           = useState('')
-  const [color, setColor]         = useState(PALETTE[0])
-  const [emojiSearch, setSearch]  = useState('')
-  const [activeGroup, setGroup]   = useState(0)
+  const [emoji,  setEmoji]  = useState('📦')
+  const [name,   setName]   = useState('')
+  const [color,  setColor]  = useState(PALETTE[0])
+  const [search, setSearch] = useState('')
+  const [group,  setGroup]  = useState(0)
 
   function handleSave() {
     if (!name.trim()) return alert('Informe um nome para a categoria!')
     onSave({ emoji, name: name.trim(), color })
-    reset()
-    onClose()
+    reset(); onClose()
   }
 
   function reset() {
-    setEmoji('📦'); setName(''); setColor(PALETTE[0])
-    setSearch(''); setGroup(0)
+    setEmoji('📦'); setName(''); setColor(PALETTE[0]); setSearch(''); setGroup(0)
   }
 
   function handleClose() { reset(); onClose() }
 
-  // Filtra emojis por busca ou mostra o grupo ativo
-  const displayedEmojis = emojiSearch.trim()
-    ? EMOJI_GROUPS.flatMap(g => g.emojis).filter(e => {
-        // busca pelo nome do grupo que contém o emoji
-        const groupName = EMOJI_GROUPS.find(g => g.emojis.includes(e))?.label.toLowerCase() ?? ''
-        return groupName.includes(emojiSearch.toLowerCase())
-      }).concat(
-        // também mostra todos os emojis quando não encontra por grupo
-        EMOJI_GROUPS.flatMap(g => g.emojis)
-      ).filter((e, i, arr) => arr.indexOf(e) === i).slice(0, 60)
-    : EMOJI_GROUPS[activeGroup].emojis
+  const displayedEmojis = search.trim()
+    ? EMOJI_GROUPS
+        .filter(g => g.label.toLowerCase().includes(search.toLowerCase()))
+        .flatMap(g => g.emojis)
+        .slice(0, 60)
+      || EMOJI_GROUPS.flatMap(g => g.emojis).slice(0, 60)
+    : EMOJI_GROUPS[group].emojis
 
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
-         style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)' }}>
-      <div className="card w-full max-w-lg p-7 animate-fade-up">
+    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4"
+         style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)' }}
+         onClick={e => { if (e.target === e.currentTarget) handleClose() }}>
+
+      <div className="bg-surface w-full md:max-w-lg md:rounded-2xl rounded-t-2xl
+                      p-6 md:p-7 animate-fade-up max-h-[92vh] overflow-y-auto
+                      border-t border-border md:border md:border-border">
+
+        {/* Alça visual mobile */}
+        <div className="md:hidden w-10 h-1 rounded-full bg-border mx-auto mb-5" />
 
         {/* Header */}
         <div className="flex items-center justify-between mb-5">
@@ -78,29 +79,30 @@ export default function CategoryModal({ open, onClose, onSave }: Props) {
         <div className="mb-5">
           <label className="label">Escolher Emoji</label>
 
-          {/* Search */}
+          {/* Busca por grupo */}
           <div className="relative mb-2">
             <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input className="form-input !pl-8 !py-2 !text-xs" placeholder="Buscar por grupo (ex: casa, saúde...)"
-              value={emojiSearch} onChange={e => setSearch(e.target.value)} />
+            <input className="form-input !pl-8 !py-2 !text-xs"
+              placeholder="Buscar grupo (ex: casa, saúde, lazer...)"
+              value={search} onChange={e => setSearch(e.target.value)} />
           </div>
 
-          {/* Group Tabs — só aparece quando não há busca */}
-          {!emojiSearch && (
+          {/* Tabs de grupo — só quando não há busca */}
+          {!search && (
             <div className="flex gap-1 overflow-x-auto pb-1 mb-2 scrollbar-none">
               {EMOJI_GROUPS.map((g, i) => (
                 <button key={i} onClick={() => setGroup(i)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer border-none
-                    ${activeGroup === i ? 'bg-accent text-white' : 'bg-surface2 text-muted hover:text-white'}`}>
+                    ${group === i ? 'bg-accent text-white' : 'bg-surface2 text-muted hover:text-white'}`}>
                   {g.label}
                 </button>
               ))}
             </div>
           )}
 
-          {/* Emoji Grid */}
+          {/* Grid de emojis */}
           <div className="grid grid-cols-10 gap-1 max-h-36 overflow-y-auto p-2 bg-bg rounded-xl border border-border">
-            {displayedEmojis.map((e, i) => (
+            {(displayedEmojis.length > 0 ? displayedEmojis : EMOJI_GROUPS[group].emojis).map((e, i) => (
               <button key={i} onClick={() => setEmoji(e)}
                 className={`w-8 h-8 rounded-lg text-lg flex items-center justify-center transition-all cursor-pointer border-none
                   ${emoji === e ? 'bg-accent/30 ring-2 ring-accent scale-110' : 'hover:bg-surface2 bg-transparent'}`}>
@@ -110,7 +112,7 @@ export default function CategoryModal({ open, onClose, onSave }: Props) {
           </div>
         </div>
 
-        {/* Color Picker */}
+        {/* Paleta de cores */}
         <div className="mb-6">
           <label className="label">Cor</label>
           <div className="flex flex-wrap gap-2">
@@ -119,7 +121,7 @@ export default function CategoryModal({ open, onClose, onSave }: Props) {
                 className="w-8 h-8 rounded-full transition-all duration-150 cursor-pointer border-none"
                 style={{
                   background: c,
-                  outline: color === c ? `3px solid white` : '3px solid transparent',
+                  outline: color === c ? '3px solid white' : '3px solid transparent',
                   outlineOffset: '2px',
                   transform: color === c ? 'scale(1.15)' : 'scale(1)',
                 }} />
@@ -127,7 +129,7 @@ export default function CategoryModal({ open, onClose, onSave }: Props) {
           </div>
         </div>
 
-        {/* Actions */}
+        {/* Ações */}
         <div className="flex gap-3">
           <button className="btn-ghost flex-1" onClick={handleClose}>Cancelar</button>
           <button className="btn-primary flex-1" onClick={handleSave}>Salvar Categoria</button>
